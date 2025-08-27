@@ -22,6 +22,32 @@ export const listCourses = async (
   }
 };
 
+export const getTeacherCourses = async(req:Request, res:Response)=>{
+  const { teacherId } = req.params;
+  const { userId } = getAuth(req)
+  if(teacherId !== userId){
+    res.status(403).json(
+      {
+        message:"Not authorized to access these courses"
+      }
+    )
+    return;
+  }
+  try {
+    const courses = await Course.find({ teacherId }).exec()
+    res.status(200).json({
+      message:"Teacher courses fetched successfully",
+      data:courses
+    })
+  } catch (error) {
+    res.status(500).json(
+      {
+        message:"Error fetching teacher courses",
+        error
+      }
+    )
+  }
+}
 export const getCourse = async (req: Request, res: Response): Promise<void> => {
   const { courseId } = req.params;
   try {
@@ -65,7 +91,7 @@ export const createCourse = async (
     });
     await newCourse.save();
 
-    res.json({ message: "Course created successfully", data: newCourse });
+    res.status(201).json({ message: "Course created successfully", data: newCourse });
   } catch (error) {
     res.status(500).json({ message: "Error creating course", error });
   }
@@ -127,7 +153,7 @@ export const updateCourse = async (
       { new: true, runValidators: true }
     )
 
-    res.json({ message: "Course updated successfully", data: updatedCourse });
+    res.status(200).json({ message: "Course updated successfully", data: updatedCourse });
   } catch (error) {
     res.status(500).json({ message: "Error updating course", error });
   }
@@ -156,7 +182,7 @@ export const deleteCourse = async (
 
     await Course.findOneAndDelete({courseId});
 
-    res.json({ message: "Course deleted successfully", data: course });
+    res.status(200).json({ message: "Course deleted successfully", data: course });
   } catch (error) {
     res.status(500).json({ message: "Error deleting course", error });
   }
@@ -195,3 +221,56 @@ export const getUploadVideoUrl = async (
     res.status(500).json({ message: "Error generating upload URL", error });
   }
 };
+
+export const enrollUser = async(req:Request, res:Response):Promise<void>=>{
+  const { courseId } = req.params
+  const { userId } = req.body
+  const auth = getAuth(req)
+
+  if(!auth || auth.userId !== userId){
+    res.status(403).json(
+      {
+        message:"Access denied"
+      }
+    )
+    return
+  }
+  try {
+    const course = await Course.findOne({courseId})
+    if(!course){
+      res.status(404).json(
+        {
+          message:"Course not found"
+        }
+      )
+      return
+    }
+
+    const alreadyEnrolled = course.enrollments.some(e=>e.userId ===userId)
+    if(alreadyEnrolled){
+      res.status(400).json({
+        message:"User already enrolled in this course"
+      })
+      return
+    }
+
+    course.enrollments.push({
+      userId,
+      enrolledAt: new Date()
+    })
+    await course.save()
+    res.status(201).json(
+      {
+        message:"User enrolled in the successfully",
+        data: course
+      }
+    )
+  } catch (error) {
+    res.status(500).json(
+      {
+        message:"Error enrolling user to the course",
+        error
+      }
+    )
+  }
+}

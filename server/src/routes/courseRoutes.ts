@@ -7,6 +7,8 @@ import {
   listCourses,
   updateCourse,
   getUploadVideoUrl,
+  enrollUser,
+  getTeacherCourses,
 } from "../controllers/courseController";
 import { requireAuth } from "@clerk/express";
 
@@ -25,5 +27,7 @@ router.post(
   requireAuth(),
   getUploadVideoUrl
 );
+router.post("/:courseId/enroll",requireAuth(),enrollUser)
+router.get("/teacher/:teacherId",requireAuth(),getTeacherCourses)
 
 export default router;
