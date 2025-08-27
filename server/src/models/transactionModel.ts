@@ -1,41 +1,55 @@
-import { Schema, model } from "dynamoose";
+import { Schema, model, Document } from "mongoose";
 
-const transactionSchema = new Schema(
+interface Transaction extends Document {
+  userId: string;
+  transactionId: string;
+  dateTime: Date;
+  courseId: string;
+  paymentProvider: 'stripe';
+  amount?: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+const transactionSchema = new Schema<Transaction>(
   {
     userId: {
       type: String,
-      hashKey: true,
       required: true,
+      index: true,
     },
     transactionId: {
       type: String,
-      rangeKey: true,
+      unique: true,
       required: true,
+      index: true,
     },
     dateTime: {
-      type: String,
+      type: Date,
       required: true,
+      default: Date.now
     },
     courseId: {
       type: String,
       required: true,
-      index: {
-        name: "CourseTransactionsIndex",
-        type: "global",
-      },
+      index: true
     },
     paymentProvider: {
       type: String,
       enum: ["stripe"],
       required: true,
     },
-    amount: Number,
+    amount: {
+      type: Number,
+      min: 0,
+    },
   },
   {
-    saveUnknown: true,
     timestamps: true,
+    strict: false
   }
 );
+transactionSchema.index({ userId: 1, dateTime: -1 });
+transactionSchema.index({ courseId: 1, dateTime: -1 });
 
-const Transaction = model("Transaction", transactionSchema);
+const Transaction = model<Transaction>("Transaction", transactionSchema);
 export default Transaction;

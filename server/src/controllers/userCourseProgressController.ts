@@ -18,11 +18,9 @@ export const getUserEnrolledCourses = async (
   }
 
   try {
-    const enrolledCourses = await UserCourseProgress.query("userId")
-      .eq(userId)
-      .exec();
+    const enrolledCourses = await UserCourseProgress.find({ userId }).exec();
     const courseIds = enrolledCourses.map((item: any) => item.courseId);
-    const courses = await Course.batchGet(courseIds);
+    const courses = await Course.find({ _id: { $in: courseIds } });
     res.json({
       message: "Enrolled courses retrieved successfully",
       data: courses,
@@ -41,7 +39,7 @@ export const getUserCourseProgress = async (
   const { userId, courseId } = req.params;
 
   try {
-    const progress = await UserCourseProgress.get({ userId, courseId });
+    const progress = await UserCourseProgress.find({ userId, courseId });
     if (!progress) {
       res
         .status(404)
@@ -67,7 +65,7 @@ export const updateUserCourseProgress = async (
   const progressData = req.body;
 
   try {
-    let progress = await UserCourseProgress.get({ userId, courseId });
+    let progress = await UserCourseProgress.findOne({ userId, courseId });
 
     if (!progress) {
       // If no progress exists, create initial progress
@@ -79,20 +77,21 @@ export const updateUserCourseProgress = async (
         sections: progressData.sections || [],
         lastAccessedTimestamp: new Date().toISOString(),
       });
+
     } else {
       // Merge existing progress with new progress data
       progress.sections = mergeSections(
         progress.sections,
         progressData.sections || []
       );
-      progress.lastAccessedTimestamp = new Date().toISOString();
+      progress.lastAccessedTimestamp = new Date()
       progress.overallProgress = calculateOverallProgress(progress.sections);
     }
 
     await progress.save();
 
     res.json({
-      message: "",
+      message: "Course progress updated successfully",
       data: progress,
     });
   } catch (error) {

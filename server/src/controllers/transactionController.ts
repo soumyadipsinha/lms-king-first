@@ -23,8 +23,8 @@ export const listTransactions = async (
 
   try {
     const transactions = userId
-      ? await Transaction.query("userId").eq(userId).exec()
-      : await Transaction.scan().exec();
+      ? await Transaction.find({userId}).sort({ dateTime: -1}).exec()
+      : await Transaction.find().sort({ dateTime: -1}).exec();
 
     res.json({
       message: "Transactions retrieved successfully",
@@ -56,7 +56,7 @@ export const createStripePaymentIntent = async (
     });
 
     res.json({
-      message: "",
+      message: "Payment intent created successfully",
       data: {
         clientSecret: paymentIntent.client_secret,
       },
@@ -76,7 +76,7 @@ export const createTransaction = async (
 
   try {
     // 1. get course info
-    const course = await Course.get(courseId);
+    const course = await Course.findOne({courseId});
 
     // 2. create transaction record
     const newTransaction = new Transaction({
@@ -93,25 +93,28 @@ export const createTransaction = async (
     const initialProgress = new UserCourseProgress({
       userId,
       courseId,
-      enrollmentDate: new Date().toISOString(),
+      enrollmentDate: new Date(),
       overallProgress: 0,
-      sections: course.sections.map((section: any) => ({
+      sections: course?.sections.map((section: any) => ({
         sectionId: section.sectionId,
         chapters: section.chapters.map((chapter: any) => ({
           chapterId: chapter.chapterId,
           completed: false,
         })),
       })),
-      lastAccessedTimestamp: new Date().toISOString(),
+      lastAccessedTimestamp: new Date()
     });
     await initialProgress.save();
 
     // 4. add enrollment to relevant course
-    await Course.update(
+    await Course.findOneAndUpdate(
       { courseId },
       {
-        $ADD: {
-          enrollments: [{ userId }],
+        $push: {
+          enrollments:{
+            userId,
+            enrolledAt: new Date()
+          },
         },
       }
     );

@@ -6,7 +6,7 @@
     "build": "rimraf dist && npx tsc && cpx \"src/seed/data/**/*\" dist/seed/data",
     "start": "npm run build && node dist/index.js",
     "dev": "npm run build && concurrently \"npx tsc -w\" \"nodemon --exec ts-node src/index.ts\"",
-    "seed": "ts-node src/seed/seedDynamodb.ts"
+    "seed": "ts-node src/seed/seedMongodb.ts"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +23,7 @@
     "dynamoose": "^4.0.2",
     "express": "^4.21.1",
     "helmet": "^8.0.0",
+    "mongoose": "^8.18.0",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
     "pluralize": "^8.0.0",

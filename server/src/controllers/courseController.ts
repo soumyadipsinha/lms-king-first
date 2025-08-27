@@ -14,8 +14,8 @@ export const listCourses = async (
   try {
     const courses =
       category && category !== "all"
-        ? await Course.scan("category").eq(category).exec()
-        : await Course.scan().exec();
+        ? await Course.find({ category, status: "Published" }).exec()
+        : await Course.find({ status: "Published"}).exec();
     res.json({ message: "Courses retrieved successfully", data: courses });
   } catch (error) {
     res.status(500).json({ message: "Error retrieving courses", error });
@@ -25,7 +25,7 @@ export const listCourses = async (
 export const getCourse = async (req: Request, res: Response): Promise<void> => {
   const { courseId } = req.params;
   try {
-    const course = await Course.get(courseId);
+    const course = await Course.findOne({courseId});
     if (!course) {
       res.status(404).json({ message: "Course not found" });
       return;
@@ -80,7 +80,7 @@ export const updateCourse = async (
   const { userId } = getAuth(req);
 
   try {
-    const course = await Course.get(courseId);
+    const course = await Course.findOne({courseId});
     if (!course) {
       res.status(404).json({ message: "Course not found" });
       return;
@@ -121,10 +121,13 @@ export const updateCourse = async (
       }));
     }
 
-    Object.assign(course, updateData);
-    await course.save();
+    const updatedCourse = await Course.findOneAndUpdate(
+      { courseId },
+      updateData,
+      { new: true, runValidators: true }
+    )
 
-    res.json({ message: "Course updated successfully", data: course });
+    res.json({ message: "Course updated successfully", data: updatedCourse });
   } catch (error) {
     res.status(500).json({ message: "Error updating course", error });
   }
@@ -138,7 +141,7 @@ export const deleteCourse = async (
   const { userId } = getAuth(req);
 
   try {
-    const course = await Course.get(courseId);
+    const course = await Course.findOne({courseId});
     if (!course) {
       res.status(404).json({ message: "Course not found" });
       return;
@@ -151,7 +154,7 @@ export const deleteCourse = async (
       return;
     }
 
-    await Course.delete(courseId);
+    await Course.findOneAndDelete({courseId});
 
     res.json({ message: "Course deleted successfully", data: course });
   } catch (error) {

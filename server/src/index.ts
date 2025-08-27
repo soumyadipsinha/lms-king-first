@@ -4,9 +4,8 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import * as dynamoose from "dynamoose";
+// import * as dynamoose from "dynamoose";
 import serverless from "serverless-http";
-import seed from "./seed/seedDynamodb";
 import {
   clerkMiddleware,
   createClerkClient,
@@ -17,13 +16,15 @@ import courseRoutes from "./routes/courseRoutes";
 import userClerkRoutes from "./routes/userClerkRoutes";
 import transactionRoutes from "./routes/transactionRoutes";
 import userCourseProgressRoutes from "./routes/userCourseProgressRoutes";
+import connectDB from "./db/config";
+import seedMongoDB from "./seed/seedMongodb";
 
 /* CONFIGURATIONS */
 dotenv.config();
 const isProduction = process.env.NODE_ENV === "production";
-if (!isProduction) {
-  dynamoose.aws.ddb.local();
-}
+// if (!isProduction) {
+//   dynamoose.aws.ddb.local();
+// }
 
 export const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
@@ -51,21 +52,38 @@ app.use("/users/course-progress", requireAuth(), userCourseProgressRoutes);
 
 /* SERVER */
 const port = process.env.PORT || 3000;
-if (!isProduction) {
-  app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-  });
-}
+connectDB().then(()=>{
+  try {
+    app.listen(port,()=>{
+      console.log(`Server running at port ${port}`)
+    })
+  } catch (error) {
+    console.log(`Error in connecting to the server : ${error}`)
+  }
+}).catch((error)=>{
+  console.log(`Error in connecting to MongoDB: ${error}`)
+})
 
 // aws production environment
 const serverlessApp = serverless(app);
 export const handler = async (event: any, context: any) => {
   if (event.action === "seed") {
-    await seed();
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ message: "Data seeded successfully" }),
-    };
+    try {
+      await connectDB()
+      await seedMongoDB();
+      return {
+        statusCode: 200,
+        body: JSON.stringify({ message: "Data seeded successfully" }),
+      };
+    } catch (error) {
+      return{
+        statusCode: 500,
+        body: JSON.stringify({ 
+          message: "Seeding failed", 
+          error: error instanceof Error ? error.message : 'Unknown error' 
+        }),
+      };
+    }
   } else {
     return serverlessApp(event, context);
   }
