@@ -4,6 +4,7 @@ import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import { Bell, BookOpen } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import React from "react";
 
 const NonDashboardNavbar = () => {
@@ -14,8 +15,19 @@ const NonDashboardNavbar = () => {
     <nav className="nondashboard-navbar">
       <div className="nondashboard-navbar__container">
         <div className="nondashboard-navbar__search">
+        {/* <Link href="/">
+        <Image src="/logo4.png" 
+        alt="logo" 
+        width={70} 
+        height={70} 
+        className="pr-10"
+        />
+        </Link> */}
           <Link href="/" className="nondashboard-navbar__brand" scroll={false}>
-            EDROH
+            Kin-G
+            <p className="text-sm text-customgreys-dirtyGrey">
+              Technologies
+            </p>
           </Link>
           <div className="flex items-center gap-4">
             <div className="relative group">
